@@ -74,7 +74,7 @@ function AgentRole({ agent }: { agent: AgentRecord }) {
   }, []);
   return (
     <div className="space-y-2">
-      <RolePicker roles={roles} value={role} onChange={setRole} draft={draft} setDraft={setDraft} />
+      <RolePicker roles={roles} value={role} onChange={setRole} draft={draft} setDraft={setDraft} onSaved={(s) => setRoles((rs) => rs.map((x) => (x.id === s.id ? s : x)))} />
       <button
         className="btn-primary"
         disabled={!role || role === agent.role}

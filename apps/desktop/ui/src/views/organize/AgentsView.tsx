@@ -82,7 +82,7 @@ function AgentCreate({ open, onClose }: { open: boolean; onClose: () => void }) 
           </label>
           <div>
             <div className="label mb-1">{app.t("agents.role")}</div>
-            <RolePicker roles={roles} value={role} onChange={setRole} draft={draft} setDraft={setDraft} />
+            <RolePicker roles={roles} value={role} onChange={setRole} draft={draft} setDraft={setDraft} onSaved={(s) => setRoles((rs) => rs.map((x) => (x.id === s.id ? s : x)))} />
           </div>
           <div>
             <div className="label mb-1">{app.t("common.model")}</div>

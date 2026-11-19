@@ -611,8 +611,8 @@ pub struct ProposeRole {
     pub role_id: String,
     pub title: String,
     pub description: String,
-    /// Worktree-relative path globs the role may write (for example "binary/**"); empty means it can take no ticket
-    /// that has scope paths. An agent of the role is assigned a ticket only when these cover the ticket's scope_paths.
+    /// Worktree-relative path globs the role may write (for example "binary/**"), to keep it to its part of the tree;
+    /// empty: the whole worktree (a ticket's own scope_paths still bound each ticket).
     #[serde(default)]
     pub allowed_paths: Vec<String>,
     #[serde(default)]

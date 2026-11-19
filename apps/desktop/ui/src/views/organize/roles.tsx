@@ -1,4 +1,5 @@
 import { AlertTriangle } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Mono } from "../../components/ui";
 import { api } from "../../lib/api";
 import { missionOf } from "../../lib/roles";
@@ -8,8 +9,12 @@ import type { RoleInfo } from "../../lib/types";
 export const NEW_ROLE = "__new__";
 
 /** Role picker: the user's roles, then template presets, then "new role" with its editor. */
-export function RolePicker({ roles, value, onChange, draft, setDraft }: { roles: RoleInfo[]; value: string; onChange: (id: string) => void; draft: RoleDraft; setDraft: (d: RoleDraft) => void }) {
+export function RolePicker({ roles, value, onChange, draft, setDraft, onSaved }: { roles: RoleInfo[]; value: string; onChange: (id: string) => void; draft: RoleDraft; setDraft: (d: RoleDraft) => void; onSaved?: (r: RoleInfo) => void }) {
   const app = useApp();
+  // An existing role edited in place (its write scope among the rest): it applies to every agent of the role. There
+  // was no way to change a role once made (2026-11-19: a role made without its paths could not be given them).
+  const [edit, setEdit] = useState<RoleDraft | null>(null);
+  useEffect(() => setEdit(null), [value]);
   const mine = roles.filter((r) => !r.template);
   const presets = roles.filter((r) => r.template && r.template !== LIBRARY);
   const library = roles.filter((r) => r.template === LIBRARY);
@@ -61,6 +66,40 @@ export function RolePicker({ roles, value, onChange, draft, setDraft }: { roles:
             {r.allowed_paths.length > 0 && <Mono className="text-subtle">scope: {r.allowed_paths.join(", ")}</Mono>}
           </div>
           <RoleLint lint={r.lint} />
+          {!edit && (
+            <button
+              className="btn mt-2 px-2 py-1 text-[11px]"
+              onClick={() => setEdit({ id: r.id, prompt: r.prompt, tags: r.tags.join(", "), paths: r.allowed_paths.join(", "), lead: r.lead, planner: r.planner })}
+            >
+              {app.t("agents.editRole")}
+            </button>
+          )}
+        </div>
+      )}
+      {r && edit && (
+        <div className="space-y-2">
+          <div className="text-[11px] text-subtle">{app.t("agents.editRoleHint")}</div>
+          <RoleEditor draft={edit} setDraft={setEdit} lockId />
+          <div className="flex gap-2">
+            <button
+              className="btn-primary"
+              onClick={() =>
+                api
+                  .putRole({ id: r.id, prompt: edit.prompt, tags: list(edit.tags), allowed_paths: list(edit.paths), planner: edit.planner, lead: edit.lead })
+                  .then((saved) => {
+                    onSaved?.(saved);
+                    setEdit(null);
+                    app.notify(app.t("common.done"));
+                  })
+                  .catch((e) => app.notify(String(e)))
+              }
+            >
+              {app.t("common.save")}
+            </button>
+            <button className="btn" onClick={() => setEdit(null)}>
+              {app.t("common.cancel")}
+            </button>
+          </div>
         </div>
       )}
       {value === NEW_ROLE && <RoleEditor draft={draft} setDraft={setDraft} />}
@@ -110,14 +149,14 @@ function RoleLint({ lint }: { lint: string[] }) {
   );
 }
 
-function RoleEditor({ draft, setDraft }: { draft: RoleDraft; setDraft: (d: RoleDraft) => void }) {
+function RoleEditor({ draft, setDraft, lockId }: { draft: RoleDraft; setDraft: (d: RoleDraft) => void; lockId?: boolean }) {
   const app = useApp();
   const set = (p: Partial<RoleDraft>) => setDraft({ ...draft, ...p });
   return (
     <div className="grid gap-2 rounded-lg border border-accent/40 bg-blue-600/5 p-3 md:grid-cols-2">
       <label>
         <span className="label">role id</span>
-        <input className="input mt-1" value={draft.id} placeholder="data-analyst" onChange={(e) => set({ id: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} />
+        <input className="input mt-1" value={draft.id} disabled={lockId} placeholder="data-analyst" onChange={(e) => set({ id: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} />
       </label>
       <label>
         <span className="label">tags</span>

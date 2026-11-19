@@ -210,6 +210,8 @@ export const organize = {
   "agents.roleSections": "Fill in each section in a few lines: what the role is for, its hard rules, what it hands in, how it works, and when its work is done. Procedures belong in skills.",
   "agents.roleMissing": "Sections still empty",
   "agents.newRole": "New role",
+  "agents.editRole": "Edit role",
+  "agents.editRoleHint": "Changes apply to every agent with this role, from their next run.",
   "agents.roleText": "What this role does (ROLE.md)",
   "agents.roleTextHint": "You analyse CSV data and write short reports with the numbers that matter…",
   "agents.rolePaths": "Write scope (comma separated globs; empty = whole worktree)",

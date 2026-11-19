@@ -2,11 +2,11 @@
   "$id": "https://agenium.dev/schemas/v1/tools/propose_role.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Propose a role your team lacks: a role id from get_team's role_library, or a new id with what the role does and why the plan needs it. Set allowed_paths to the worktree paths it may write (for example [\"binary/**\"]), or it can take no ticket that has scope paths. An agent with it joins your team only if the user approves.",
+  "description": "Propose a role your team lacks: a role id from get_team's role_library, or a new id with what the role does and why the plan needs it. allowed_paths keeps it to the worktree paths it may write (for example [\"binary/**\"]); left empty it may write anywhere a ticket allows. An agent with it joins your team only if the user approves.",
   "properties": {
     "allowed_paths": {
       "default": [],
-      "description": "Worktree-relative path globs the role may write (for example \"binary/**\"); empty means it can take no ticket\nthat has scope paths. An agent of the role is assigned a ticket only when these cover the ticket's scope_paths.",
+      "description": "Worktree-relative path globs the role may write (for example \"binary/**\"), to keep it to its part of the tree;\nempty: the whole worktree (a ticket's own scope_paths still bound each ticket).",
       "items": {
         "type": "string"
       },

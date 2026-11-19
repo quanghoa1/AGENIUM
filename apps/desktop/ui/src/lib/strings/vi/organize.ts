@@ -212,6 +212,8 @@ export const organize: Record<keyof typeof en, string> = {
   "agents.roleSections": "Điền mỗi mục vài dòng: role để làm gì, quy tắc bắt buộc, phải giao gì, làm theo các bước nào, và khi nào coi là xong. Quy trình chi tiết đặt trong skill.",
   "agents.roleMissing": "Các mục còn trống",
   "agents.newRole": "Role mới",
+  "agents.editRole": "Sửa role",
+  "agents.editRoleHint": "Thay đổi áp dụng cho mọi agent có role này, từ run kế tiếp của chúng.",
   "agents.roleText": "Role này làm gì (ROLE.md)",
   "agents.roleTextHint": "Bạn phân tích dữ liệu CSV và viết báo cáo ngắn với các con số quan trọng…",
   "agents.rolePaths": "Phạm vi ghi (glob cách nhau dấu phẩy; trống = cả worktree)",

@@ -319,10 +319,9 @@ impl App {
                     NeedKind::RoleProposal,
                     None,
                     {
-                        // The paths the role may write ride in the description: empty means it can take no scoped
-                        // ticket, which the user should see before approving (2026-11-19).
+                        // The paths the role may write ride in the description, for the user to see before approving.
                         let paths = if p.body.allowed_paths.is_empty() {
-                            " (writes nothing: it can take no ticket with scope paths)".to_owned()
+                            " (writes: the whole worktree)".to_owned()
                         } else {
                             format!(" (writes: {})", p.body.allowed_paths.join(", "))
                         };
