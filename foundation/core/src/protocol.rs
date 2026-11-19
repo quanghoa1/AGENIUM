@@ -84,6 +84,8 @@ protocol_tools! {
         "Show the user, in this chat, a screenshot a worker attached to a ticket's report (its artifacts of kind screenshot: the image's file name): to accept the work together, or to ask about what it shows. One image per call, with a caption.";
     AddDependency => "add_dependency", Lead, AddDependency,
         "Make an open ticket wait for another one (add to its depends_on, for example a fix found while it ran): it starts, or goes on, only once that one is done. Refused when it would make a cycle or the other is cancelled.";
+    RemoveDependency => "remove_dependency", Lead, RemoveDependency,
+        "Remove a dependency (take depends_on off an open ticket) so it no longer waits for that ticket: for a wait you added that is no longer needed, to let a ticket run in parallel. Does not touch the other ticket.";
     AssignTicket => "assign_ticket", Lead, AssignTicket,
         "Assign a New or Reopened ticket to a worker of your team whose role and tags match and whose allowed_paths (get_team) cover the ticket's scope_paths. The scheduler starts the work when dependencies are satisfied.";
     AnswerQuestion => "answer_question", Lead, AnswerQuestion,
@@ -99,7 +101,7 @@ protocol_tools! {
     ApprovePermission => "approve_permission", Lead, ApprovePermission,
         "Decide a permission request inside the project allowlist, for the current work on that ticket only. Requests outside the allowlist go to the user.";
     ProposeRole => "propose_role", Lead, ProposeRole,
-        "Propose a role your team lacks: a role id from get_team's role_library, or a new id with what the role does and why the plan needs it. An agent with it joins your team only if the user approves.";
+        "Propose a role your team lacks: a role id from get_team's role_library, or a new id with what the role does and why the plan needs it. Set allowed_paths to the worktree paths it may write (for example [\"binary/**\"]), or it can take no ticket that has scope paths. An agent with it joins your team only if the user approves.";
     GetTeam => "get_team", Lead, NoArgs,
         "Read the current team roster: members, roles, tags, model, status, current ticket, the paths each member may write (allowed_paths) and MCP servers with their key names.";
     ListTickets => "list_tickets", Lead, ListTickets,
@@ -119,7 +121,7 @@ protocol_tools! {
     RequestPermission => "request_permission", Worker, PermissionRequest,
         "Request a permission the sandbox does not give (network domain, path outside the worktree, blocked command). The ticket pauses until decided.";
     SubmitReport => "submit_report", Worker, WorkReport,
-        "Submit the final report of your ticket with one result per acceptance criterion. Your worktree is committed and the ticket becomes Resolved. This ends your run. When the work shows on screen, attach screenshots of it as artifacts {kind: \"screenshot\", ref: <path in your worktree>} (save them under .agenium/shots/, outside git): the Lead and the user see them.";
+        "Submit the final report of your ticket with one result per acceptance criterion. Your worktree is committed and the ticket becomes Resolved. This ends your run. Keep summary short (about 500 characters, at most 800): put a long write-up in a file and name it in the summary. When the work shows on screen, attach screenshots of it as artifacts {kind: \"screenshot\", ref: <path in your worktree>} (save them under .agenium/shots/, outside git): the Lead and the user see them.";
     UpdateFromMain => "update_from_main", Worker, UpdateFromMain,
         "Bring the latest main into your worktree (rebase, sync, pull what merged): Agenium commits your changes on your branch and rebases it on main, since git commit, stash and rebase cannot run in the sandbox. Use it when a ticket you depend on merged or you are told to rebase. On a conflict nothing changes and the files are listed: read main's version (git show main:<file>), bring its change into your file, then call again with keep_mine=true.";
     SuggestLink => "suggest_link", Worker, SuggestLink,
@@ -242,6 +244,14 @@ pub struct AddDependency {
     pub depends_on: crate::ids::TicketKey,
 }
 
+/// remove_dependency: `ticket_id` no longer waits for `depends_on`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RemoveDependency {
+    pub ticket_id: crate::ids::TicketKey,
+    pub depends_on: crate::ids::TicketKey,
+}
+
 /// get_team takes no arguments.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -258,6 +268,7 @@ pub enum Intent {
     CreateTicket(NewTicket),
     AssignTicket(AssignTicket),
     AddDependency(AddDependency),
+    RemoveDependency(RemoveDependency),
     ShareImage(ShareImage),
     AnswerQuestion(AnswerQuestion),
     ReviewTicket(ReviewDecision),
@@ -311,6 +322,7 @@ impl Intent {
             CreateTicket(_) => ProtocolTool::CreateTicket,
             AssignTicket(_) => ProtocolTool::AssignTicket,
             AddDependency(_) => ProtocolTool::AddDependency,
+            RemoveDependency(_) => ProtocolTool::RemoveDependency,
             ShareImage(_) => ProtocolTool::ShareImage,
             AnswerQuestion(_) => ProtocolTool::AnswerQuestion,
             ReviewTicket(_) => ProtocolTool::ReviewTicket,
@@ -397,6 +409,7 @@ impl Intent {
             CreateAggregate(x) => x.validate(),
             AssignTicket(_)
             | AddDependency(_)
+            | RemoveDependency(_)
             | ShareImage(_)
             | ApprovePermission(_)
             | ProposeRole(_)
@@ -435,10 +448,10 @@ mod tests {
                 count(ToolGroup::Worker),
                 count(ToolGroup::Shared)
             ),
-            (20, 7, 6)
+            (21, 7, 6)
         );
-        assert_eq!(ProtocolTool::for_role(RoleKind::Lead, true).len(), 33);
-        assert_eq!(ProtocolTool::for_role(RoleKind::Lead, false).len(), 26);
+        assert_eq!(ProtocolTool::for_role(RoleKind::Lead, true).len(), 34);
+        assert_eq!(ProtocolTool::for_role(RoleKind::Lead, false).len(), 27);
         assert_eq!(ProtocolTool::for_role(RoleKind::Worker, false).len(), 13);
         for t in ProtocolTool::ALL {
             assert_eq!(t.name().parse::<ProtocolTool>().unwrap(), *t);

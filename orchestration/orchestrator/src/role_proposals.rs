@@ -52,7 +52,7 @@ impl App {
                     id: role.clone(),
                     prompt: role_text(&p.body),
                     tags: p.body.tags.clone(),
-                    allowed_paths: vec![],
+                    allowed_paths: p.body.allowed_paths.clone(),
                     planner: false,
                     lead: false,
                 })?;

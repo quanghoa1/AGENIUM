@@ -809,3 +809,86 @@ fn a_team_from_a_template_runs_each_role_on_its_own_usable_model() {
         out.model_notes
     );
 }
+
+/// The Lead can take a dependency off a ticket (one it added that is no longer needed), and reassign a ticket that is
+/// assigned but not started yet to another worker — without cancelling and recreating it (2026-11-19).
+#[test]
+fn the_lead_removes_a_dependency_and_reassigns_an_assigned_ticket() {
+    let t = team();
+    planned(&t);
+    let f = &t.f;
+    let lead = Actor::Lead(t.lead);
+    let make = |item: &str| -> TicketKey {
+        serde_json::from_value(
+            f.app
+                .apply(
+                    &ctx(f, lead),
+                    Intent::CreateTicket(new_ticket(item, item, &[], &[])),
+                )
+                .unwrap()
+                .result["ticket_id"]
+                .clone(),
+        )
+        .unwrap()
+    };
+    let (a, b) = (make("PI-1"), make("PI-2"));
+    // add then remove the dependency
+    f.app
+        .apply(
+            &ctx(f, lead),
+            Intent::AddDependency(agenium_core::protocol::AddDependency {
+                ticket_id: b.clone(),
+                depends_on: a.clone(),
+            }),
+        )
+        .unwrap();
+    assert_eq!(ticket(f, b.as_str()).depends_on, std::slice::from_ref(&a));
+    f.app
+        .apply(
+            &ctx(f, lead),
+            Intent::RemoveDependency(agenium_core::protocol::RemoveDependency {
+                ticket_id: b.clone(),
+                depends_on: a.clone(),
+            }),
+        )
+        .unwrap();
+    assert!(
+        ticket(f, b.as_str()).depends_on.is_empty(),
+        "the dependency is gone"
+    );
+    // removing one that is not there is refused
+    assert!(f
+        .app
+        .apply(
+            &ctx(f, lead),
+            Intent::RemoveDependency(agenium_core::protocol::RemoveDependency {
+                ticket_id: b.clone(),
+                depends_on: a.clone()
+            })
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("does not wait for"));
+    // assign b to web, then (not started) reassign it to api
+    let assign = |who: AgentId| {
+        f.app.apply(
+            &ctx(f, lead),
+            Intent::AssignTicket(AssignTicket {
+                ticket_id: b.clone(),
+                worker: who,
+                note: None,
+            }),
+        )
+    };
+    assign(t.web).unwrap();
+    assert_eq!(ticket(f, b.as_str()).status, TicketStatus::Assigned);
+    assert_eq!(ticket(f, b.as_str()).assignee, Some(t.web));
+    let out = assign(t.api).unwrap();
+    assert_eq!(out.result["assignee"], serde_json::json!(t.api));
+    assert_eq!(
+        ticket(f, b.as_str()).assignee,
+        Some(t.api),
+        "reassigned without cancel/recreate"
+    );
+    assert_eq!(ticket(f, b.as_str()).status, TicketStatus::Assigned);
+}

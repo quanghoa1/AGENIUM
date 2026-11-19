@@ -27,6 +27,15 @@ impl App {
                 "a role proposal needs a title and a description of what the role does and why the team needs it",
             ));
         }
+        if let Some(bad) = r
+            .allowed_paths
+            .iter()
+            .find(|p| p.starts_with('/') || p.split('/').any(|s| s == ".."))
+        {
+            return Err(invalid(format!(
+                "allowed path {bad:?} must stay inside the worktree (no leading / and no ..)"
+            )));
+        }
         self.commit(ctx, |w| {
             let team = require_lead(w, project, &ctx.actor)?
                 .ok_or_else(|| denied("the project has no team"))?;

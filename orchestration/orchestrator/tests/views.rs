@@ -133,7 +133,7 @@ fn board_overrides_and_audit() {
 }
 
 #[test]
-fn user_reassigns_an_assigned_ticket_before_its_run() {
+fn the_lead_or_user_reassigns_an_assigned_ticket_before_its_run() {
     let f = fixture();
     let (_, members) = f
         .app
@@ -166,13 +166,25 @@ fn user_reassigns_an_assigned_ticket_before_its_run() {
             }),
         )
     };
-    assert!(
-        reassign(lead).is_err(),
-        "the Lead cannot move an Assigned ticket"
-    );
-    reassign(Actor::User).unwrap();
+    // The Lead (and the user) may move an Assigned ticket to another worker before its run starts (2026-11-19).
+    reassign(lead).unwrap();
     let t = ticket(&f, k.as_str());
     assert_eq!((t.status, t.assignee), (TicketStatus::Assigned, Some(w2)));
+    f.app
+        .apply(
+            &ctx(&f, Actor::User),
+            Intent::AssignTicket(AssignTicket {
+                ticket_id: k.clone(),
+                worker: w1,
+                note: None,
+            }),
+        )
+        .unwrap();
+    assert_eq!(
+        ticket(&f, k.as_str()).assignee,
+        Some(w1),
+        "the user can move it too"
+    );
 }
 
 #[test]

@@ -122,8 +122,9 @@ impl App {
                     tickets::update(w.tx, &t)?;
                     w.emit(DomainEvent::TicketAssigned { ticket: t.id, key: t.key.clone(), agent: agent.id })?;
                 }
-                TicketStatus::Assigned if ctx.actor == Actor::User => {
-                    // User override: another assignee before the run starts; the worktree stays with the ticket.
+                // The Lead or the user moves a ticket already assigned but not started yet (its run makes it InProgress)
+                // to another worker; the worktree stays with the ticket (2026-11-19: the Lead could only cancel and recreate).
+                TicketStatus::Assigned => {
                     t.assignee = Some(agent.id);
                     tickets::update(w.tx, &t)?;
                     w.emit(DomainEvent::TicketAssigned { ticket: t.id, key: t.key.clone(), agent: agent.id })?;

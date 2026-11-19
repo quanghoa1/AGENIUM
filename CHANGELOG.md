@@ -9,6 +9,15 @@ All notable changes to Agenium. Dates are Asia/Saigon. Decisions behind each cha
   work had started over; and an idle agent showed nothing, its latest run being the memory pipeline's (no calls). The
   tab now skips those, shows the agent's earlier runs on the same ticket under the current one, and a run that just
   went on shows the context of the run it went on from. The agent itself always went on from its conversation.
+- **A report's summary fits the first time:** agents sent a summary over its 800-character limit, then cut it once
+  refused. The tool now tells them to write three to five sentences, about 500 characters, and to put a long write-up
+  in a file named in the summary. (Agents had learned the limit in their memory, but a lesson about a tool is rarely
+  recalled for a ticket about something else, and a new agent has not learned it yet: a fixed rule belongs in the tool.)
+- **The Lead has more leverage over the board:** it can now `remove_dependency` (take off a wait it added that is no
+  longer needed, so a ticket can run in parallel), reassign a ticket that is assigned but not started yet to another
+  worker (before, only the user could; the Lead had to cancel and recreate), and set `allowed_paths` when it proposes a
+  role — a new role was created able to write nowhere, so its agent could take no ticket with scope paths. The role
+  approval in Needs you now shows what the role may write.
 
 ## 0.1.6 — 2026-11-19
 

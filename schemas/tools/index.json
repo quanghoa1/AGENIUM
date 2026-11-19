@@ -6,6 +6,7 @@
     "create_ticket",
     "share_image",
     "add_dependency",
+    "remove_dependency",
     "assign_ticket",
     "answer_question",
     "review_ticket",

@@ -319,10 +319,17 @@ impl App {
                     NeedKind::RoleProposal,
                     None,
                     {
+                        // The paths the role may write ride in the description: empty means it can take no scoped
+                        // ticket, which the user should see before approving (2026-11-19).
+                        let paths = if p.body.allowed_paths.is_empty() {
+                            " (writes nothing: it can take no ticket with scope paths)".to_owned()
+                        } else {
+                            format!(" (writes: {})", p.body.allowed_paths.join(", "))
+                        };
                         let mut args = vec![
                             p.body.role_id.to_string(),
                             p.body.title.trim().to_owned(),
-                            p.body.description.trim().to_owned(),
+                            format!("{}{paths}", p.body.description.trim()),
                         ];
                         match p.body.model_hint.as_deref() {
                             Some(m) => {

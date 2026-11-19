@@ -36,6 +36,7 @@ fn the_lead_proposes_a_role_and_the_user_decides() {
                 description:
                     "Tests the HTTP API end to end; the plan has contract tests no worker can write"
                         .into(),
+                allowed_paths: vec!["tests/api/**".into()],
                 tags: vec!["testing".into()],
                 skills: vec![],
                 model_hint: None,
@@ -116,6 +117,30 @@ fn the_lead_proposes_a_role_and_the_user_decides() {
     let role = f.app.role("release-manager").unwrap();
     assert!(role.lint.is_empty(), "{:?}", role.lint);
     assert_eq!(members().len(), 5);
+    // The proposed allowed_paths reach the created role (empty before meant a new role could take no scoped ticket).
+    assert_eq!(
+        f.app.role_allowed_paths("release-manager"),
+        vec!["tests/api/**".to_string()]
+    );
+    // A path outside the worktree is refused up front.
+    assert!(f
+        .app
+        .apply(
+            &ctx(f, Actor::Lead(t.lead)),
+            Intent::ProposeRole(agenium_core::forms::ProposeRole {
+                role_id: "bad-paths".into(),
+                title: "Bad".into(),
+                description:
+                    "A role whose allowed path escapes the worktree, which must be refused".into(),
+                allowed_paths: vec!["../etc".into()],
+                tags: vec![],
+                skills: vec![],
+                model_hint: None,
+            }),
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("inside the worktree"));
 }
 
 /// Decision 19: a change made to a ticket worktree outside Agenium between two runs is undone before the next run,

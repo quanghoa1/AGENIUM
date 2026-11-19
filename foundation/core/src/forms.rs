@@ -67,7 +67,9 @@ pub struct ArtifactRef {
 #[serde(deny_unknown_fields)]
 pub struct WorkReport {
     pub ticket_id: TicketKey,
-    /// What was done, at most 800 characters.
+    /// What was done, in three to five sentences: at most 800 characters, so aim for about 500 (characters are easy
+    /// to miscount). A longer write-up goes in a file in your worktree that you name here and attach in artifacts as
+    /// {kind: "file", ref: <its path>}.
     #[schemars(length(max = 800))]
     pub summary: String,
     /// One result per acceptance criterion of the ticket (all of them).
@@ -609,6 +611,10 @@ pub struct ProposeRole {
     pub role_id: String,
     pub title: String,
     pub description: String,
+    /// Worktree-relative path globs the role may write (for example "binary/**"); empty means it can take no ticket
+    /// that has scope paths. An agent of the role is assigned a ticket only when these cover the ticket's scope_paths.
+    #[serde(default)]
+    pub allowed_paths: Vec<String>,
     #[serde(default)]
     pub tags: Vec<String>,
     #[serde(default)]
