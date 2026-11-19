@@ -2,6 +2,14 @@
 
 All notable changes to Agenium. Dates are Asia/Saigon. Decisions behind each change are in [docs/adr](docs/adr/README.md).
 
+## 0.1.7 — 2026-11-19
+
+- **An agent's history stays after a pause or a restart:** the Tools / Skills / MCP tab showed one run only, so a
+  ticket that went on in a new run after a pause, a restart or an update showed just the new run's calls, as if the
+  work had started over; and an idle agent showed nothing, its latest run being the memory pipeline's (no calls). The
+  tab now skips those, shows the agent's earlier runs on the same ticket under the current one, and a run that just
+  went on shows the context of the run it went on from. The agent itself always went on from its conversation.
+
 ## 0.1.6 — 2026-11-19
 
 - **A finished call no longer looks like a second call:** a call kept showing as running (pulsing in the chat, in

@@ -118,6 +118,7 @@ export const work = {
   "live.effort": "effort",
   "live.planTab": "Plan",
   "live.toolsTab": "Tools / Skills / MCP",
+  "live.earlierRun": "Earlier run on this ticket",
   "overview.runs": "runs",
   "overview.run": "run",
   "overview.reportNeedsProject": "Pick or create a project first.",

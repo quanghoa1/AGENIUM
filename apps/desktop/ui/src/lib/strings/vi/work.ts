@@ -120,6 +120,7 @@ export const work: Record<keyof typeof en, string> = {
   "live.effort": "mức suy nghĩ",
   "live.planTab": "Plan",
   "live.toolsTab": "Tool / Skill / MCP",
+  "live.earlierRun": "Run trước trên ticket này",
   "overview.runs": "run",
   "overview.run": "run",
   "overview.reportNeedsProject": "Hãy chọn hoặc tạo dự án trước.",

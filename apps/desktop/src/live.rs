@@ -189,6 +189,9 @@ pub async fn agent_trace(
     blocking(move || agent_trace_now(&o, &agent, run, after.unwrap_or(0))).await
 }
 
+/// Earlier runs of the agent on the same ticket shown with its latest one.
+const EARLIER_RUNS: usize = 3;
+
 fn agent_trace_now(o: &Opened, agent: &str, run: Option<String>, after: u32) -> R<Value> {
     let id = aid(agent)?;
     let names = names(o)?;
@@ -197,16 +200,34 @@ fn agent_trace_now(o: &Opened, agent: &str, run: Option<String>, after: u32) -> 
             let rid: RunId = r.parse().map_err(|e: IdParseError| e.to_string())?;
             Some(o.app.store().read(|c| runs::get(c, rid)).map_err(err)?)
         }
+        // The agent's latest run of its own: the memory pipeline's runs after each piece of work (no calls, their own
+        // usage) are not it (2026-11-19: an idle agent's tab showed nothing).
         None => o
             .app
             .store()
-            .read(|c| runs::for_agent(c, id, 1))
+            .read(|c| runs::for_agent(c, id, 10))
             .map_err(err)?
             .into_iter()
-            .next(),
+            .find(|r| r.outcome.as_deref() != Some("Memory")),
     };
     let Some(r) = r else {
         return Ok(json!({ "run": null, "steps": [], "terminal": [] }));
+    };
+    // The agent's earlier runs on the same ticket, newest first (a run the user's pause or a restart cut, then the one
+    // that went on): their calls are shown after this run's, the work did not start over (2026-11-19).
+    let earlier: Vec<runs::Run> = match r.ticket {
+        Some(t) => o
+            .app
+            .store()
+            .read(|c| runs::for_ticket(c, t))
+            .map_err(err)?
+            .into_iter()
+            .filter(|e| e.agent == id && e.id != r.id && e.started_at < r.started_at)
+            .filter(|e| e.outcome.as_deref() != Some("Memory"))
+            .rev()
+            .take(EARLIER_RUNS)
+            .collect(),
+        None => vec![],
     };
     let log = o
         .app
@@ -226,8 +247,36 @@ fn agent_trace_now(o: &Opened, agent: &str, run: Option<String>, after: u32) -> 
                     "at": e.at })
         })
         .collect();
+    let mut run = run_json(&r, &names);
+    // A run that went on has no context of its own until its first request: the one it went on from shows it.
+    if r.usage.context_used == 0 {
+        if let Some(e) = earlier.iter().find(|e| e.usage.context_used > 0) {
+            run["usage"]["context_used"] = json!(e.usage.context_used);
+            run["usage"]["context_window"] = json!(e.usage.context_window);
+        }
+    }
+    // Read whole once (`after` 0); the view keeps them while it reads this run's newer lines.
+    let earlier: Vec<Value> = if after == 0 {
+        earlier
+            .iter()
+            .map(|e| {
+                let steps: Vec<_> = o
+                    .app
+                    .store()
+                    .read(|c| runs::log_since(c, e.id, 0))
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter(|l| l.kind == "tool" || l.kind == "judge")
+                    .collect();
+                json!({ "run": run_json(e, &names), "steps": steps })
+            })
+            .collect()
+    } else {
+        vec![]
+    };
     Ok(json!({
-        "run": run_json(&r, &names),
+        "earlier": earlier,
+        "run": run,
         "kind": run_kind(o, &r),
         "ticket_key": ticket_key(o, r.ticket),
         "live": r.ended_at.is_none(),

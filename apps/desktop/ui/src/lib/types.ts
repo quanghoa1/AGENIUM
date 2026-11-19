@@ -904,6 +904,8 @@ export type BusItem =
 
 export interface AgentTrace {
   run: RunRow | null;
+  /** The agent's earlier runs on the same ticket, newest first (a run cut by a pause or a restart): read whole once. */
+  earlier?: { run: RunRow; steps: LogEntry[] }[];
   kind?: LiveRun["kind"];
   ticket_key?: string | null;
   live?: boolean;

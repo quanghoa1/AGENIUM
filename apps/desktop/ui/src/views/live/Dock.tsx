@@ -37,7 +37,10 @@ export function Dock({ a, data, act, prefill, onPick, onAskLead, view }: { a: Li
       const after = more ? prev!.steps[prev!.steps.length - 1].n : undefined;
       return api.agentTrace(a.agent.id, liveRun, after).then((t) => {
         if (stop) return;
-        const next = more && t.run?.id === liveRun ? { ...t, steps: [...prev!.steps, ...t.steps], terminal: [...prev!.terminal, ...t.terminal] } : t;
+        const next =
+          more && t.run?.id === liveRun
+            ? { ...t, steps: [...prev!.steps, ...t.steps], terminal: [...prev!.terminal, ...t.terminal], earlier: prev!.earlier }
+            : t;
         shown.current = next;
         setTrace(next);
       });
@@ -159,7 +162,18 @@ export function Dock({ a, data, act, prefill, onPick, onAskLead, view }: { a: Li
           )}
           <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
             {[...calls].reverse().map((e) => (e.kind === "judge" ? <JudgeRow key={e.n} e={e} /> : <CallRow key={e.n} e={e} />))}
-            {calls.length === 0 && <div className="text-[11px] text-subtle">{trace?.run ? app.t("live.noCalls") : app.t("live.noRun")}</div>}
+            {calls.length === 0 && !trace?.earlier?.length && <div className="text-[11px] text-subtle">{trace?.run ? app.t("live.noCalls") : app.t("live.noRun")}</div>}
+            {/* The agent's earlier runs on this ticket: the work went on from them, it did not start over. */}
+            {(trace?.earlier ?? []).map((r) => (
+              <div key={r.run.id} className="space-y-1 pt-2">
+                <div className="flex items-center gap-2 text-[10px] text-subtle">
+                  <span className="h-px flex-1 bg-line" />
+                  {app.t("live.earlierRun")} · {String(r.run.outcome ?? "").split(":")[0]} · {ago(r.run.started_at)}
+                  <span className="h-px flex-1 bg-line" />
+                </div>
+                {[...r.steps].reverse().map((e) => (e.kind === "judge" ? <JudgeRow key={e.n} e={e} /> : <CallRow key={e.n} e={e} />))}
+              </div>
+            ))}
           </div>
         </div>
       ) : (
