@@ -1,0 +1,26 @@
+{
+  "$id": "https://agenium.dev/schemas/v1/tools/set_role_paths.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Set the worktree paths a role of your team may write (its allowed_paths, shown by get_team), to keep its workers to their part of the tree; empty lets them write anywhere a ticket allows. Applies to every agent of the role from its next run; refused for a role an agent of another team also holds.",
+  "properties": {
+    "allowed_paths": {
+      "description": "Worktree-relative globs, for example [\"binary/**\"]; empty: the whole worktree.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "role": {
+      "description": "A role held by a member of your team (get_team).",
+      "type": "string"
+    }
+  },
+  "required": [
+    "role",
+    "allowed_paths"
+  ],
+  "title": "set_role_paths",
+  "type": "object",
+  "x-agenium-role": "Lead"
+}

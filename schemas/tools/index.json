@@ -6,6 +6,7 @@
     "create_ticket",
     "share_image",
     "add_dependency",
+    "set_role_paths",
     "remove_dependency",
     "assign_ticket",
     "answer_question",

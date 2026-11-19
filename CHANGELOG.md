@@ -20,6 +20,9 @@ All notable changes to Agenium. Dates are Asia/Saigon. Decisions behind each cha
   a ticket allows). In the app an existing role can now be edited in place (its text, tags and write scope) from an
   agent's page; before, a role could only be set when it was made. The role approval in Needs you shows what the role
   may write.
+- **The Lead can bound a role's writes itself:** `set_role_paths` sets the worktree paths a role of its team may write
+  (for example a role created before it had any), for every agent of the role from its next run. A role an agent of
+  another team also holds is the user's to change in the app, since roles are shared.
 
 ## 0.1.6 — 2026-11-19
 

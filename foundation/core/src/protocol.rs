@@ -84,6 +84,8 @@ protocol_tools! {
         "Show the user, in this chat, a screenshot a worker attached to a ticket's report (its artifacts of kind screenshot: the image's file name): to accept the work together, or to ask about what it shows. One image per call, with a caption.";
     AddDependency => "add_dependency", Lead, AddDependency,
         "Make an open ticket wait for another one (add to its depends_on, for example a fix found while it ran): it starts, or goes on, only once that one is done. Refused when it would make a cycle or the other is cancelled.";
+    SetRolePaths => "set_role_paths", Lead, SetRolePaths,
+        "Set the worktree paths a role of your team may write (its allowed_paths, shown by get_team), to keep its workers to their part of the tree; empty lets them write anywhere a ticket allows. Applies to every agent of the role from its next run; refused for a role an agent of another team also holds.";
     RemoveDependency => "remove_dependency", Lead, RemoveDependency,
         "Remove a dependency (take depends_on off an open ticket) so it no longer waits for that ticket: for a wait you added that is no longer needed, to let a ticket run in parallel. Does not touch the other ticket.";
     AssignTicket => "assign_ticket", Lead, AssignTicket,
@@ -244,6 +246,16 @@ pub struct AddDependency {
     pub depends_on: crate::ids::TicketKey,
 }
 
+/// set_role_paths: the worktree paths agents of `role` may write from now on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SetRolePaths {
+    /// A role held by a member of your team (get_team).
+    pub role: String,
+    /// Worktree-relative globs, for example ["binary/**"]; empty: the whole worktree.
+    pub allowed_paths: Vec<String>,
+}
+
 /// remove_dependency: `ticket_id` no longer waits for `depends_on`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -269,6 +281,7 @@ pub enum Intent {
     AssignTicket(AssignTicket),
     AddDependency(AddDependency),
     RemoveDependency(RemoveDependency),
+    SetRolePaths(SetRolePaths),
     ShareImage(ShareImage),
     AnswerQuestion(AnswerQuestion),
     ReviewTicket(ReviewDecision),
@@ -323,6 +336,7 @@ impl Intent {
             AssignTicket(_) => ProtocolTool::AssignTicket,
             AddDependency(_) => ProtocolTool::AddDependency,
             RemoveDependency(_) => ProtocolTool::RemoveDependency,
+            SetRolePaths(_) => ProtocolTool::SetRolePaths,
             ShareImage(_) => ProtocolTool::ShareImage,
             AnswerQuestion(_) => ProtocolTool::AnswerQuestion,
             ReviewTicket(_) => ProtocolTool::ReviewTicket,
@@ -410,6 +424,7 @@ impl Intent {
             AssignTicket(_)
             | AddDependency(_)
             | RemoveDependency(_)
+            | SetRolePaths(_)
             | ShareImage(_)
             | ApprovePermission(_)
             | ProposeRole(_)
@@ -448,10 +463,10 @@ mod tests {
                 count(ToolGroup::Worker),
                 count(ToolGroup::Shared)
             ),
-            (21, 7, 6)
+            (22, 7, 6)
         );
-        assert_eq!(ProtocolTool::for_role(RoleKind::Lead, true).len(), 34);
-        assert_eq!(ProtocolTool::for_role(RoleKind::Lead, false).len(), 27);
+        assert_eq!(ProtocolTool::for_role(RoleKind::Lead, true).len(), 35);
+        assert_eq!(ProtocolTool::for_role(RoleKind::Lead, false).len(), 28);
         assert_eq!(ProtocolTool::for_role(RoleKind::Worker, false).len(), 13);
         for t in ProtocolTool::ALL {
             assert_eq!(t.name().parse::<ProtocolTool>().unwrap(), *t);

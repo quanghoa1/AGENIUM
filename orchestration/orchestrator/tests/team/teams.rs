@@ -892,3 +892,53 @@ fn the_lead_removes_a_dependency_and_reassigns_an_assigned_ticket() {
     );
     assert_eq!(ticket(f, b.as_str()).status, TicketStatus::Assigned);
 }
+
+/// The Lead keeps a role of its team to its part of the worktree (set_role_paths); a path outside the worktree and a
+/// role no member holds are refused, and a worker cannot do it.
+#[test]
+fn the_lead_sets_a_roles_write_paths() {
+    let t = team();
+    let f = &t.f;
+    let set = |actor: Actor, role: &str, paths: &[&str]| {
+        f.app.apply(
+            &ctx(f, actor),
+            Intent::SetRolePaths(agenium_core::protocol::SetRolePaths {
+                role: role.into(),
+                allowed_paths: paths.iter().map(|s| s.to_string()).collect(),
+            }),
+        )
+    };
+    set(Actor::Lead(t.lead), "web", &["deliverables/web/**"]).unwrap();
+    assert_eq!(
+        f.app.role_allowed_paths("web"),
+        vec!["deliverables/web/**".to_string()]
+    );
+    let roster = f
+        .app
+        .apply(
+            &ctx(f, Actor::Lead(t.lead)),
+            Intent::GetTeam(Default::default()),
+        )
+        .unwrap()
+        .result;
+    let web = roster["members"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["name"] == "web-1")
+        .unwrap()
+        .clone();
+    assert_eq!(
+        web["allowed_paths"],
+        serde_json::json!(["deliverables/web/**"])
+    );
+    assert!(set(Actor::Lead(t.lead), "web", &["../x"])
+        .unwrap_err()
+        .to_string()
+        .contains("inside the worktree"));
+    assert!(set(Actor::Lead(t.lead), "nobody-has-this", &[]).is_err());
+    assert!(
+        set(Actor::Worker(t.web), "web", &[]).is_err(),
+        "the Lead's tool"
+    );
+}
